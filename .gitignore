@@ -1,0 +1,32 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Virtual environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Project specific sensitive and generated data
+data/logs.log
+data/chrome/account.json
+data/chrome/sessions/
+data/DataBases/
+data/game_ids/
+
+# Steam Authenticator / ASF sensitive files
+modules/utils/maFiles.json
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+*.swo
