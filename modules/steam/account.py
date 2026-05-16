@@ -7,6 +7,7 @@ import asyncio, steam_totp, sys
 from modules.parsing.parsing_class import Parsing
 from modules.utils.data_manager import account_info, login_games_write
 from modules.steam.account_manager import Account_Manager
+from modules.Gems.gem_class import Gems
 
 
 class Account(Browser_core):
@@ -23,8 +24,9 @@ class Account(Browser_core):
         self.headless = False
         self.context: BrowserContext
         self.in_use: bool = False
+        self.Gems = Gems(account=self)
 
-    async def start_session(self):
+    async def start_session(self, b_headless=False):
         if self.in_use == True:
             logger.error(
                 "Аккаунт вже використовується іншою функцією.. Спробуйте пізніше"
@@ -41,13 +43,11 @@ class Account(Browser_core):
                     f"--disable-extensions-except={sih_path}",
                     f"--load-extension={sih_path}",
                 ],
-                headless=self.headless,
+                headless=b_headless,
             )
         self.account_manager = Account_Manager(self.context, self.login, self.id, self)
         logger.debug(f"Успішно запустив браузер для аккаунта {self.login}")
         await asyncio.sleep(1)
-        page = await self.context.new_page()
-        await page.goto(f"https://steamcommunity.com/profiles/{self.id}")
         return True, self
 
     async def refresh_auth(self) -> bool:
@@ -124,7 +124,19 @@ class Account(Browser_core):
             "include_appinfo": "true",
         }
         conn = await self.context.request.get(url=url, params=params)
-        data = await conn.json()
+        if conn.status != 200:
+            logger.error(f"Помилка Steam API ({conn.status}): {await conn.text()}")
+            return
+        try:
+            data = await conn.json()
+        except Exception as e:
+            logger.error(
+                f"Помилка декодування JSON Steam API: {e}. Текст: {await conn.text()}"
+            )
+            return
+        if "response" not in data or "games" not in data["response"]:
+            logger.error(f"Steam API не повернув список ігор: {data}")
+            return
         games = data["response"]["games"]
         self.actual_games = []
         for game in games:
@@ -144,10 +156,11 @@ class Account(Browser_core):
             return False
 
     async def open_inventory(self):
+        """Функція оновлює сессію через інвентар"""
         page = await self.context.new_page()
         await page.goto(f"https://steamcommunity.com/profiles/{self.id}/inventory#753")
         logger.debug("Почав оновлення сессії через інвентар.. Очікую")
-        await asyncio.sleep(5)
+        await asyncio.sleep(60)
         await page.close()
         logger.debug("Завершив оновлення сессії через інвентар.")
 
@@ -155,3 +168,12 @@ class Account(Browser_core):
         await self.context.close()
         self.in_use = False
         logger.debug(f"Успішно закрив сессію для {self.login}")
+
+    async def pause_steam(self):
+        """Запускає сесію браузера, переходить на сторінку стім та ставить процес на паузу. Після зняття з паузи просто закриває вікно браузера. \n Підходить для швидкої взаємодії з аккаунтом"""
+        await self.start_session()
+        page = await self.context.new_page()
+        await page.goto("https://steamcommunity.com/profiles/76561198746033756/")
+        await page.pause()
+        await page.close()
+        await self.stop_session()

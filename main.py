@@ -8,11 +8,12 @@ from user_defs import u_rt
 from modules.bot.reply_keyboard import main_keyboard
 from aiogram.utils.keyboard import ReplyKeyboardBuilder
 from modules.utils.config import tg_token  # type: ignore
+from debug_cmd import debug_rt
 
 tg_token: str
 bot = Bot(token=tg_token)
 dp = Dispatcher()
-dp.include_routers(u_rt)
+dp.include_routers(u_rt, debug_rt)
 
 
 async def start_core():

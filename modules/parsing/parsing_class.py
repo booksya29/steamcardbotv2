@@ -16,6 +16,7 @@ class Parsing:
 
         self.account: Account = account
         self.games_into_card = None
+        self.game_result_list = []
 
     async def steamdb_parsing(self):
         true_game_clear()
@@ -84,7 +85,10 @@ class Parsing:
                 )
                 await self.account.open_inventory()
         app_ids_list = self.import_dict.keys()
+        total_games = len(app_ids_list)
+        try_number = 0
         for app in app_ids_list:
+            try_number += 1
             await asyncio.sleep(3)
             start = 0
             checked_card = 0
@@ -131,7 +135,9 @@ class Parsing:
                     if data.get("total_count") != 0:
                         game_cards_prices.append(get_commission(price=float(price)))
                 if total_count <= checked_card:
-                    logger.debug(f"Успішно закінчив перегляд карток для гри {app}")
+                    logger.debug(
+                        f"[{try_number} / {total_games}]Успішно закінчив перегляд карток для гри {app}"
+                    )
                     break
             game_price = self.import_dict[app].get("price")
             check_profit_bool = check_profit(game_price, game_cards_prices, app)

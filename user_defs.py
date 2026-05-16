@@ -52,7 +52,7 @@ async def start_parsing_steamDB(message: types.Message):
     games_id = true_game_read()
     for acc in account_class:
         for game in games_id:
-            msg.edit_text(f"Додаю ігри для {acc.login}")
+            await msg.edit_text(f"Додаю ігри для {acc.login}")
             await acc.account_manager.add_game_to_card(game)
     await msg.delete()
     get_cards_item_list = [
@@ -68,6 +68,7 @@ async def start_parsing_steamDB(message: types.Message):
 async def card_accept(message: types.Message):
     msg = await message.answer("Починаю оплату корзин..")
     account_class = await start_sessions(message)
+    await asyncio.gather(*[acc.parsing.get_card_items() for acc in account_class])
     await asyncio.gather(
         *[acc.account_manager.accept_card_buy() for acc in account_class]
     )
