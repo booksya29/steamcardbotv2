@@ -51,8 +51,12 @@ async def start_parsing_steamDB(message: types.Message):
 
     games_id = true_game_read()
     for acc in account_class:
-        for game in games_id:
+        try:
+            from aiogram.exceptions import TelegramBadRequest
             await msg.edit_text(f"Додаю ігри для {acc.login}")
+        except TelegramBadRequest:
+            pass
+        for game in games_id:
             await acc.account_manager.add_game_to_card(game)
     await msg.delete()
     get_cards_item_list = [

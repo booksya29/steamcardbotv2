@@ -116,33 +116,26 @@ class Account(Browser_core):
         await page.close()
 
     async def get_actual_games(self):
-        url = "https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/"
-        params = {
-            "key": steam_api,
-            "steamid": self.id,
-            "format": "json",
-            "include_appinfo": "true",
-        }
-        conn = await self.context.request.get(url=url, params=params)
+        url = "https://store.steampowered.com/dynamicstore/userdata/"
+        conn = await self.context.request.get(url)
         if conn.status != 200:
-            logger.error(f"Помилка Steam API ({conn.status}): {await conn.text()}")
+            logger.error(f"Помилка отримання userdata ({conn.status})")
             return
         try:
             data = await conn.json()
         except Exception as e:
-            logger.error(
-                f"Помилка декодування JSON Steam API: {e}. Текст: {await conn.text()}"
-            )
+            logger.error(f"Помилка декодування JSON userdata: {e}")
             return
-        if "response" not in data or "games" not in data["response"]:
-            logger.error(f"Steam API не повернув список ігор: {data}")
+        if "rgOwnedApps" not in data:
+            logger.error(f"Steam userdata не повернув список ігор")
             return
-        games = data["response"]["games"]
-        self.actual_games = []
-        for game in games:
-            game_id = game.get("appid")
-            self.actual_games.append(game_id)
+        self.actual_games = data.get("rgOwnedApps", [])
+        apps_in_cart = data.get("rgAppsInCart", [])
+        if apps_in_cart:
+            self.actual_games.extend(apps_in_cart)
+            
         login_games_write(self.login, self.actual_games)
+        logger.debug(f"Успішно оновлено список ігор (знайдено {len(self.actual_games)}) для {self.login}")
 
     async def check_auth(self):
         page = await self.context.new_page()

@@ -5,7 +5,7 @@ from modules.steam.browser import Browser_core
 
 async def main():
     await Browser_core.start_browser()
-    a = await account_class[0].Gems.get_sack_of_gems()
+    a = await account_class[0].Gems.get_profit_games()
     print(a)
     await Browser_core.stop_browser()
 

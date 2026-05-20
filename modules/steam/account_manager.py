@@ -212,6 +212,7 @@ class Account_Manager:
                     await asyncio.sleep(5)
         finally:
             await page.close()
+        await self.account.stop_session()
 
     async def get_profit(self, interval: float) -> str:
         """Витягує з 2 ДБ інформацію про куплені ігри на аккаунті та продану історію для цих аккаунтів. Приймає інтервал днів за яку перевіряти профіт. Повертає: готове повідомлення для відправки в тг бота"""
